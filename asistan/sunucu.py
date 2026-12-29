@@ -114,10 +114,10 @@ def belge_sil(belge: Belge, oturum: Oturum):
 
 
 @app.get("/api/belgeler/{belge_id}/sayfa/{sayfa_no}")
-def sayfa_goster(belge: Belge, sayfa_no: int):
+def sayfa_goster(belge: Belge, sayfa_no: int, kucuk: bool = False):
     if not 1 <= sayfa_no <= belge["sayfa"]:
         raise HTTPException(404, "sayfa_yok")
-    resim = pdf_oku.sayfa_resmi(depo.pdf_yolu(belge["id"]), sayfa_no)
+    resim = pdf_oku.sayfa_resmi(depo.pdf_yolu(belge["id"]), sayfa_no, 320 if kucuk else 1200)
     return Response(resim, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
 

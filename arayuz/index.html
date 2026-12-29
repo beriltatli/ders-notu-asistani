@@ -62,6 +62,7 @@
       <form class="yazma" id="form">
         <label class="gizli" for="soru" data-metin="soru_yeri"></label>
         <textarea id="soru" rows="1" maxlength="1000" data-ipucu="soru_yeri"></textarea>
+        <span class="aciklama" id="kapsam"></span>
         <button class="birincil" id="sor" data-metin="sor"></button>
       </form>
       <div class="alt">
@@ -81,6 +82,10 @@
         <button class="kucuk yakinlastir" id="yakinlastir" data-etiket="yakinlastir" aria-pressed="false"></button>
         <a id="pdf-ac" target="_blank" rel="noopener" data-metin="pdf_ac"></a>
         <button class="kapat" id="sayfa-kapat" data-etiket="kapat"></button>
+      </div>
+      <div class="serit" id="serit" hidden>
+        <div class="serit-izler" id="serit-izler"></div>
+        <input type="range" id="serit-konum" min="1" data-etiket="serit" />
       </div>
       <div class="masa" id="masa">
         <div id="sayfa-bos">

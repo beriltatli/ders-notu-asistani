@@ -160,6 +160,12 @@ class Testler(unittest.TestCase):
         self.assertNotIn("metin", [o["tip"] for o in olaylar])
         self.assertFalse(olaylar[-1]["bulundu"])
 
+    def test_sayfa_ustu_yazisi_yakin_yer_sayilmaz(self):
+        ust = "Motor Ders Notlari."
+        belge = self.yukle(self.ayse, pdf(ust + " Isi sicaktan soguga akar.", ust + " Pompa suyu basar."))
+        son = self.sor(self.ayse, "Motor notlari nedir?", [belge["id"]], ana_not=0)[-1]
+        self.assertEqual({k["alinti"] for k in son["kaynaklar"]}, {"Isi sicaktan soguga akar.", "Pompa suyu basar."})
+
     def test_takilan_model_kesilir(self):
         belge = self.yukle(self.ayse, pdf("Isi akar."))
         olaylar = self.sor(self.ayse, "Isi ne yapar?", [belge["id"]], "Isi akar. " + "bir daha " * 500)
@@ -174,7 +180,7 @@ class Testler(unittest.TestCase):
             sayfa.insert_text((72, 120), "Bu sayfanin govde yazisi biraz daha uzundur.", fontsize=11)
         kimlik = self.yukle(self.ayse, belge.tobytes())["id"]
         adres = f"/api/belgeler/{kimlik}/basliklar"
-        self.assertEqual(self.ayse.get(adres).json(), ["Entropi", "Enerji"])
+        self.assertEqual(self.ayse.get(adres).json(), [{"baslik": "Entropi", "sayfa": 1}, {"baslik": "Enerji", "sayfa": 2}])
         self.assertEqual(self.can.get(adres).status_code, 404)
 
     def test_dosya_adi_klasor_disina_cikamaz(self):

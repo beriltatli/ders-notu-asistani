@@ -11,6 +11,7 @@ import json
 import logging
 import math
 import re
+from collections import Counter
 from contextlib import aclosing
 
 import ollama
@@ -194,18 +195,6 @@ def dayanak_adaylari(parca):
     return [[c] for c in cumleler] + [[a, b] for a, b in zip(cumleler, cumleler[1:])]
 
 
-def atifli_metin(satirlar):
-    """Aynı sayfaya dayanan ardışık cümlelerin yalnızca sonuncusuna atıf konur."""
-    yazilan = []
-    for satir in satirlar:
-        parcalar = []
-        for sira, (cumle, no) in enumerate(satir):
-            sonraki = satir[sira + 1][1] if sira + 1 < len(satir) else None
-            parcalar.append(f"{cumle} [{no}]" if no and no != sonraki else cumle)
-        yazilan.append(" ".join(parcalar))
-    return "\n".join(yazilan)
-
-
 def cumlelere_ayir(satir):
     return [c for c in re.split(r"(?<=[.!?।])\s+(?=[^\s\d(])", satir.strip()) if c]
 
@@ -220,9 +209,12 @@ def en_yakin_yerler(soru, parcalar, kac=2):
     yerler = {}
     for parca in parcalar:
         yerler.setdefault(sayfasi(parca), parca)
+    # Birden çok sayfada aynen geçen cümle sayfa üstü yazısıdır, soruya yakın görünse de işe yaramaz.
+    sayilar = Counter(c["metin"] for parca in yerler.values() for c in json.loads(parca["cumleler"]))
     yakinlar = []
     for no, parca in enumerate(list(yerler.values())[:kac], 1):
-        cumleler = json.loads(parca["cumleler"])
+        hepsi = json.loads(parca["cumleler"])
+        cumleler = [c for c in hepsi if sayilar[c["metin"]] == 1] or hepsi
         sira = int(arama.benzerlikler([soru], [c["metin"] for c in cumleler])[0].argmax())
         yakinlar.append(alinti(parca, [cumleler[sira]], no))
     return yakinlar

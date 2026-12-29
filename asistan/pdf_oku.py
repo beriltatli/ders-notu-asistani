@@ -20,6 +20,8 @@ KILIT = threading.Lock()
 
 PARCA_BOYU = 900  # bir parçanın yaklaşık karakter sayısı
 BINDIRME = 200  # bundan kısa olan son cümle, sonraki parçanın başında tekrarlanır
+# Tek başına konu olmayan başlıklar: "Örnek", "Example 3:", "उदाहरण 2" gibi
+BOS_BASLIK = re.compile(r"(örnek|örnekler|çözüm|soru|sorular|içindekiler|kaynakça|example|examples|solution|exercises?|contents|references|उदाहरण|हल|प्रश्न|cevap|answer|[\s\d.:–-])+$", re.I)
 BASLIK_SAYFASI = 60  # örnek sorular için başlık aranan ilk sayfalar
 EN_UZUN_CUMLE = 60  # kelime; tablo ve kod gibi noktasız metinler buradan bölünür
 
@@ -108,13 +110,15 @@ def basliklar(yol, en_cok=4):
         return []
     govde = boylar.most_common(1)[0][0]
     bulunan = {}
-    for satirlar in sayfalar:
+    for sayfa_no, satirlar in enumerate(sayfalar, 1):
         for boy, metin in satirlar:
-            baslik = re.sub(r"^\d+(\.\d+)*[.)]?\s+", "", metin)
-            if boy >= 1.2 * govde and 3 <= len(baslik) <= 60 and any(h.isalpha() for h in baslik):
-                bulunan.setdefault(baslik)
+            baslik = re.sub(r"^[\W_]*(\d+(\.\d+)*[.)]?\s+)?", "", metin)
+            if boy >= 1.2 * govde and 3 <= len(baslik) <= 60 and any(h.isalpha() for h in baslik) and not BOS_BASLIK.match(baslik):
+                bulunan.setdefault(baslik, sayfa_no)
                 break
-    bulunan = list(bulunan)
+    bulunan = [{"baslik": baslik, "sayfa": sayfa_no} for baslik, sayfa_no in bulunan.items()]
+    if len(bulunan) > en_cok:
+        bulunan = [b for b in bulunan if b["sayfa"] > 1]  # ilk sayfa çoğunlukla kapaktır
     adim = max(1, len(bulunan) / en_cok)
     return [bulunan[int(i * adim)] for i in range(min(en_cok, len(bulunan)))]
 

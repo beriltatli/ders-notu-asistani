@@ -140,23 +140,48 @@ function belgeleriCiz() {
   $("#hazir").hidden = !hazirSayisi || turlar.length > 0;
   $("#form").hidden = !hazirSayisi && !turlar.length;
   $("#temizle").hidden = !turlar.length;
+  kapsamiCiz();
 }
 
-let konular = []; // son eklenen notun başlıkları, örnek soru olarak önerilir
+function kapsamiCiz() {
+  const hazirlar = belgeler.filter((b) => b.durum === "hazir");
+  $("#kapsam").textContent = metin("kapsam", hazirlar.filter((b) => !haric.has(b.id)).length, hazirlar.length);
+}
+
+function sayfaResmi(belge, sayfa, kucuk = true) {
+  return oge("img", { alt: "", decoding: "sync", loading: "lazy", src: `/api/belgeler/${belge}/sayfa/${sayfa}${kucuk ? "?kucuk=1" : ""}` });
+}
+
+let konular = []; // son eklenen notun başlıkları, örnek soru olarak önerilir: { belge, baslik, sayfa }
 
 async function konulariAl(id) {
   try {
-    konular = await (await api(`/belgeler/${id}/basliklar`)).json();
+    konular = (await (await api(`/belgeler/${id}/basliklar`)).json()).map((k) => ({ ...k, belge: id }));
   } catch {
     konular = []; // öneriler olmadan da soru sorulabilir
   }
   onerileriCiz();
 }
 
+/** Dikey sayfanın kenar boşluğu kırpılır, yatay slayt tam genişlikte görünür. */
+function oneriResmi(k) {
+  const resim = sayfaResmi(k.belge, k.sayfa);
+  resim.addEventListener("load", () => resim.classList.toggle("yatay", resim.naturalWidth > resim.naturalHeight));
+  return resim;
+}
+
 function onerileriCiz() {
-  const sorular = [metin("genel_soru"), ...konular.map((k) => metin("konu_sorusu", k))];
+  const oneri = (soru, ...icerik) => oge("li", {}, oge("button", { className: "oneri", click: () => !istek && sor(soru) }, ...icerik));
   $("#oneriler").replaceChildren(
-    ...sorular.map((soru) => oge("li", {}, oge("button", { className: "oneri", click: () => !istek && sor(soru) }, soru))),
+    oneri(metin("genel_soru"), oge("span", { className: "oneri-ad" }, metin("genel_soru"))),
+    ...konular.map((k) =>
+      oneri(
+        metin("konu_sorusu", k.baslik),
+        oge("div", { className: "oneri-resim" }, oneriResmi(k)),
+        oge("span", { className: "oneri-ad" }, metin("konu_sorusu", k.baslik)),
+        oge("span", { className: "bilgi" }, metin("sayfa_kisa", k.sayfa)),
+      ),
+    ),
   );
 }
 
@@ -172,15 +197,20 @@ function belgeSatiri(b) {
   if (hazir && b.metinsiz) ac.append(oge("span", { className: "bilgi" }, metin("metinsiz", b.metinsiz)));
   if (b.durum === "isleniyor") ac.append(oge("progress", { max: b.sayfa, value: b.islenen }));
 
+  const kucuk = oge("div", { className: "kucuk-sayfa" });
+  if (hazir) kucuk.append(sayfaResmi(b.id, 1));
   const secim = oge("input", { type: "checkbox", checked: hazir && !haric.has(b.id), disabled: !hazir, "aria-label": metin("ara", b.ad), "data-odak": "sec" + b.id });
-  secim.addEventListener("change", () => (secim.checked ? haric.delete(b.id) : haric.add(b.id)));
+  secim.addEventListener("change", () => {
+    secim.checked ? haric.delete(b.id) : haric.add(b.id);
+    kapsamiCiz();
+  });
   const sil = oge("button", { className: "sil", "aria-label": metin("sil", b.ad), title: metin("sil", b.ad), "data-odak": "sil" + b.id, click: () => belgeyiSil(b) });
-  return oge("li", { className: acik?.belge === b.id ? "belge acik" : "belge" }, secim, ac, sil);
+  return oge("li", { className: acik?.belge === b.id ? "belge acik" : "belge" }, secim, kucuk, ac, sil);
 }
 
 function yuklenenSatiri(ad) {
   const yazi = oge("div", { className: "ac" }, oge("span", { className: "ad" }, ad), oge("span", { className: "bilgi" }, metin("yukleniyor")));
-  return oge("li", { className: "belge" }, oge("span"), yazi);
+  return oge("li", { className: "belge" }, oge("span"), oge("div", { className: "kucuk-sayfa" }), yazi);
 }
 
 function yuklemeHatasi(yazi) {
@@ -273,6 +303,7 @@ function sohbetiTemizle() {
   turlar.splice(0).forEach((t) => t.kutu.remove());
   sohbetiSakla();
   belgeleriCiz();
+  sayfayiCiz();
 }
 
 /** Cevabı sayfa numaralarıyla birlikte panoya alır. */
@@ -386,22 +417,50 @@ const goruluyor = (k) => acik?.belge === k.belge && acik.sayfa === k.sayfa;
 function atif(kaynak) {
   return oge(
     "button",
-    { className: goruluyor(kaynak) ? "atif acik" : "atif", title: kaynak.ad, disabled: silinmis(kaynak), click: () => sayfayiAc(kaynak.belge, kaynak.sayfa, kaynak.kutular, true) },
+    { className: goruluyor(kaynak) ? "atif acik" : "atif", "data-yer": `${kaynak.belge}/${kaynak.sayfa}`, title: kaynak.ad, disabled: silinmis(kaynak), click: () => sayfayiAc(kaynak.belge, kaynak.sayfa, kaynak.kutular, true) },
     metin("sayfa_kisa", kaynak.sayfa),
   );
 }
 
+/** Her kaynak, sayfanın kendisinden kesilmiş bir parçadır. Çok kaynak varsa kalanı yalnızca numara olur. */
 function kaynakListesi(tur) {
-  const satirlar = tur.kaynaklar.map((k) =>
-    oge(
+  const kartlar = tur.kaynaklar.slice(0, 4).map((k) => {
+    // Cümle satır ortasında başlayabilir: en soldaki satırdan, en üstteki kutudan itibaren göster.
+    const sol = Math.min(0.6, ...k.kutular.map((kutu) => kutu[0]));
+    const ust = k.kutular[0]?.[1] ?? 0;
+    const kesit = oge("div", { className: "kesit-sayfa" }, silinmis(k) ? "" : sayfaResmi(k.belge, k.sayfa, false), ...vurgular(k.kutular));
+    kesit.style.transform = `translate(calc(${-sol * 100}% + 16px), calc(${-ust * 100}% + 16px))`;
+    return oge(
       "button",
-      { className: goruluyor(k) ? "kaynak acik" : "kaynak", disabled: silinmis(k), click: () => sayfayiAc(k.belge, k.sayfa, k.kutular, true) },
+      {
+        className: goruluyor(k) ? "kaynak acik" : "kaynak",
+        disabled: silinmis(k),
+        "data-yer": `${k.belge}/${k.sayfa}`,
+        "aria-label": `${metin("sayfa_kisa", k.sayfa)}, ${k.ad}: ${k.alinti}`,
+        click: () => sayfayiAc(k.belge, k.sayfa, k.kutular, true),
+      },
+      oge("div", { className: "kesit" }, kesit),
       oge("span", { className: "atif" }, metin("sayfa_kisa", k.sayfa)),
-      oge("span", { className: "alinti" }, k.alinti),
       oge("span", { className: "dosya" }, k.ad),
-    ),
+    );
+  });
+  const kalan = tur.kaynaklar.slice(4).map(atif);
+  return oge(
+    "div",
+    { className: "kaynaklar" },
+    oge("h3", {}, metin(tur.bulundu ? "kaynaklar" : "yakin")),
+    oge("div", { className: "kartlar" }, ...kartlar),
+    ...(kalan.length ? [oge("div", { className: "kalan" }, ...kalan)] : []),
   );
-  return oge("div", { className: "kaynaklar" }, oge("h3", {}, metin(tur.bulundu ? "kaynaklar" : "yakin")), ...satirlar);
+}
+
+/** Sayfa resminin üstüne konan fosforlu kalem çizgileri. */
+function vurgular(kutular) {
+  return kutular.map(([sol, ust, sag, alt], sira) => {
+    const vurgu = oge("div", { className: "vurgu" });
+    vurgu.style.cssText = `left:${sol * 100 - 0.4}%;top:${ust * 100}%;width:${(sag - sol) * 100 + 0.8}%;height:${(alt - ust) * 100}%;--sira:${sira}`;
+    return vurgu;
+  });
 }
 
 // ---------------------------------------------------------------- Kaynak sayfa
@@ -415,13 +474,29 @@ function sayfayiAc(belge, sayfa, kutular = [], katman = false) {
     notlariGoster(false);
   }
   belgeleriCiz();
-  turlar.filter((t) => t.durum === "bitti").forEach(turuCiz);
+  for (const o of document.querySelectorAll("[data-yer]")) o.classList.toggle("acik", o.dataset.yer === `${belge}/${sayfa}`);
+}
+
+/** Notun tamamını gösteren şerit: tutamaç açık sayfada, sarı çizgiler cevapların geldiği sayfalarda. */
+function seridiCiz(b) {
+  $("#serit").hidden = !b || b.sayfa < 2;
+  if (!b || b.sayfa < 2) return;
+  Object.assign($("#serit-konum"), { max: b.sayfa, value: acik.sayfa });
+  const sayfalar = new Set(turlar.filter((t) => t.bulundu).flatMap((t) => t.kaynaklar.filter((k) => k.belge === b.id).map((k) => k.sayfa)));
+  $("#serit-izler").replaceChildren(
+    ...[...sayfalar].map((n) => {
+      const iz = oge("span");
+      iz.style.left = `${((n - 1) / (b.sayfa - 1)) * 100}%`;
+      return iz;
+    }),
+  );
 }
 
 function sayfayiCiz() {
   const b = acik && belgeler.find((x) => x.id === acik.belge);
   $("#sayfa-bas").hidden = $("#kagit").hidden = !b;
   $("#sayfa-bos").hidden = Boolean(b);
+  seridiCiz(b);
   if (!b) return $("#sayfa").classList.remove("gorunur");
 
   $("#sayfa-ad").textContent = $("#sayfa-ad").title = b.ad;
@@ -454,11 +529,7 @@ function isaretle() {
   if (kagit.dataset.kutular === anahtar && kagit.querySelector(".vurgu")) return;
   kagit.dataset.kutular = anahtar;
   kagit.querySelectorAll(".vurgu").forEach((v) => v.remove());
-  acik.kutular.forEach(([sol, ust, sag, alt], sira) => {
-    const vurgu = oge("div", { className: "vurgu" });
-    vurgu.style.cssText = `left:${sol * 100 - 0.4}%;top:${ust * 100}%;width:${(sag - sol) * 100 + 0.8}%;height:${(alt - ust) * 100}%;--sira:${sira}`;
-    kagit.append(vurgu);
-  });
+  kagit.append(...vurgular(acik.kutular));
   const ilk = kagit.querySelector(".vurgu");
   if (ilk) $("#masa").scrollTop = ilk.offsetTop - $("#masa").clientHeight / 3;
 }
@@ -525,6 +596,10 @@ $("#yakinlastir").addEventListener("click", (olay) => {
   olay.currentTarget.ariaPressed = String(yakin);
   $("#masa").scrollLeft = 0;
 });
+$("#serit-konum").addEventListener("input", (olay) => {
+  $("#sayfa-no").textContent = metin("sayfa_konum", olay.target.value, olay.target.max);
+});
+$("#serit-konum").addEventListener("change", (olay) => sayfayiAc(acik.belge, Number(olay.target.value)));
 $("#onceki").addEventListener("click", () => sayfayiAc(acik.belge, acik.sayfa - 1));
 $("#sonraki").addEventListener("click", () => sayfayiAc(acik.belge, acik.sayfa + 1));
 $("#sayfa-kapat").addEventListener("click", () => $("#sayfa").classList.remove("gorunur"));
