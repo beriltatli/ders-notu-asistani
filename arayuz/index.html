@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ders Notu Asistanı</title>
+    <link rel="icon" href="/statik/simge.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/statik/stil.css" />
+  </head>
+  <body>
+    <header class="marka">
+      <img src="/statik/simge.svg" alt="" width="26" height="26" />
+      <h1 data-metin="uygulama">Ders Notu Asistanı</h1>
+    </header>
+
+    <button class="ikincil notlar-ac" id="notlar-ac" aria-expanded="false" aria-controls="notlar">
+      <span data-metin="notlar">Notların</span>
+    </button>
+
+    <aside class="notlar" id="notlar">
+      <div class="notlar-bas">
+        <h2 data-metin="notlar">Notların</h2>
+        <button class="kapat" id="notlar-kapat" data-etiket="kapat"></button>
+      </div>
+      <button class="ikincil yukle" data-metin="yukle">PDF yükle</button>
+      <p class="aciklama" id="secim-aciklama" data-metin="secim_aciklama" hidden></p>
+      <ul id="belgeler"></ul>
+      <p class="hata" id="yukleme-hatasi" role="alert" hidden></p>
+    </aside>
+
+    <fieldset class="diller">
+      <legend class="gizli" data-metin="dil">Dil</legend>
+      <button lang="tr" data-dil="tr">Türkçe</button>
+      <button lang="en" data-dil="en">English</button>
+      <button lang="hi" data-dil="hi">हिन्दी</button>
+    </fieldset>
+
+    <main class="sohbet">
+      <div class="akis" id="akis">
+        <section class="ilk" id="ilk">
+          <h2 data-metin="ilk_baslik"></h2>
+          <p data-metin="ilk_aciklama"></p>
+          <div class="birak">
+            <button class="birincil yukle" data-metin="pdf_sec"></button>
+            <span data-metin="surukle"></span>
+          </div>
+          <p class="aciklama" data-metin="sinir"></p>
+          <p class="aciklama" data-metin="gizlilik"></p>
+          <div class="ornek">
+            <h3 data-metin="ornek"></h3>
+            <p class="ornek-soru" data-metin="ornek_soru"></p>
+            <p><span data-metin="ornek_cevap"></span> <span class="atif" data-metin="ornek_sayfa"></span></p>
+          </div>
+        </section>
+        <section class="hazir" id="hazir" hidden>
+          <h2 data-metin="hazir_baslik"></h2>
+          <p data-metin="hazir_aciklama"></p>
+          <ul class="oneriler" id="oneriler"></ul>
+        </section>
+        <div id="konusma"></div>
+      </div>
+      <form class="yazma" id="form">
+        <label class="gizli" for="soru" data-metin="soru_yeri"></label>
+        <textarea id="soru" rows="1" maxlength="1000" data-ipucu="soru_yeri"></textarea>
+        <button class="birincil" id="sor" data-metin="sor"></button>
+      </form>
+      <div class="alt">
+        <p class="aciklama" data-metin="uyari"></p>
+        <button class="yazi-dugme" id="temizle" data-metin="temizle" hidden></button>
+      </div>
+    </main>
+
+    <section class="sayfa" id="sayfa" aria-live="polite">
+      <div class="sayfa-bas" id="sayfa-bas" hidden>
+        <strong id="sayfa-ad"></strong>
+        <div class="gezinme">
+          <button class="kucuk" id="onceki" data-etiket="onceki">‹</button>
+          <span id="sayfa-no"></span>
+          <button class="kucuk" id="sonraki" data-etiket="sonraki">›</button>
+        </div>
+        <button class="kucuk yakinlastir" id="yakinlastir" data-etiket="yakinlastir" aria-pressed="false"></button>
+        <a id="pdf-ac" target="_blank" rel="noopener" data-metin="pdf_ac"></a>
+        <button class="kapat" id="sayfa-kapat" data-etiket="kapat"></button>
+      </div>
+      <div class="masa" id="masa">
+        <div id="sayfa-bos">
+          <div class="ornek-kagit">
+            <h3 data-metin="ornek_baslik"></h3>
+            <p data-metin="ornek_metin1"></p>
+            <p><mark data-metin="ornek_metin2"></mark></p>
+            <p data-metin="ornek_metin3"></p>
+          </div>
+          <p class="aciklama" data-metin="sayfa_bos"></p>
+        </div>
+        <div class="kagit" id="kagit" hidden></div>
+      </div>
+    </section>
+
+    <input type="file" id="dosya" accept="application/pdf,.pdf" multiple hidden />
+    <div class="birakma-ortusu" data-metin="birak"></div>
+    <script type="module" src="/statik/uygulama.js"></script>
+  </body>
+</html>

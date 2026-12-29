@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Başlat (yalnızca bu Mac)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/baslat.py",
+      "console": "integratedTerminal",
+      "serverReadyAction": { "pattern": "Adres: (http://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    {
+      "name": "Başlat (aynı Wi-Fi'deki herkes)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/baslat.py",
+      "args": ["--herkes"],
+      "console": "integratedTerminal",
+      "serverReadyAction": { "pattern": "Adres: (http://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    }
+  ]
+}

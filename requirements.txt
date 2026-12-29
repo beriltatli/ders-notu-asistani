@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+pymupdf<2
+numpy
+ollama
